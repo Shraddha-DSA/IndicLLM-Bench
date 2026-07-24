@@ -1,9 +1,14 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import yaml
+from dataclasses import dataclass, field
 
+@dataclass(slots=True)
+class DatasetConfig:
+    name: str
+    params: dict = field(default_factory=dict)
 
 @dataclass(slots=True)
 class ModelConfig:
@@ -14,9 +19,7 @@ class ModelConfig:
 @dataclass(slots=True)
 class DatasetConfig:
     name: str
-    source_language: str
-    target_language: str
-    split: str
+    params: dict = field(default_factory=dict)
 
 
 @dataclass(slots=True)

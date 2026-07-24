@@ -55,9 +55,7 @@ class Experiment:
         )
 
         dataset_loader = dataset_cls(
-        source_language=self.config.dataset.source_language,
-        target_language=self.config.dataset.target_language,
-        split=self.config.dataset.split,
+        **self.config.dataset.params
         )
 
         dataset = dataset_loader.run()

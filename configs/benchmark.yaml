@@ -1,12 +1,11 @@
 model:
-  runner: llama
-  model_id: meta-llama/Llama-3.2-3B-Instruct
+  runner: qwen
+  model_id: Qwen/Qwen2.5-0.5B-Instruct
 
 dataset:
-  name: flores
-  source_language: eng_Latn
-  target_language: hin_Deva
-  split: devtest
+  name: local_translation
+  params:
+    path: data/sample_translation.json
 
 task: translation
 
@@ -14,7 +13,7 @@ metrics:
   - bleu
 
 generation:
-  max_new_tokens: 256
+  max_new_tokens: 128
   temperature: 0.0
   top_p: 1.0
   do_sample: false
