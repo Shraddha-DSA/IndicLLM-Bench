@@ -51,10 +51,14 @@ class Experiment:
         # -----------------------
 
         dataset_cls = Registry.get_dataset(
-            self.config.dataset
+        self.config.dataset.name
         )
 
-        dataset_loader = dataset_cls()
+        dataset_loader = dataset_cls(
+        source_language=self.config.dataset.source_language,
+        target_language=self.config.dataset.target_language,
+        split=self.config.dataset.split,
+        )
 
         dataset = dataset_loader.run()
 
@@ -75,10 +79,17 @@ class Experiment:
         # -----------------------
 
         model_cls = Registry.get_model(
-            self.config.model
-        )
+    self.config.model.runner
+)
 
-        model = model_cls()
+        model = model_cls(
+            model_name=self.config.model.model_id,
+            max_new_tokens=self.config.generation.max_new_tokens,
+            temperature=self.config.generation.temperature,
+            top_p=self.config.generation.top_p,
+            do_sample=self.config.generation.do_sample,
+            device=self.config.device,
+        )
 
         predictions = model.batch_generate(
             prompts
