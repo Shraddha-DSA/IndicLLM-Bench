@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 from .huggingface_runner import HuggingFaceRunner
+from benchmark.core import Registry
 
+@Registry.register_model("llama")
 
 class LlamaRunner(HuggingFaceRunner):
     """

@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
+from svcs import Registry
+
 from .huggingface_runner import HuggingFaceRunner
+from benchmark.core import Registry
 
-
+@Registry.register_model("gemma")
 class GemmaRunner(HuggingFaceRunner):
     """
     Runner for Google Gemma models.
