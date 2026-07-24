@@ -1,0 +1,20 @@
+model: llama
+
+dataset: flores
+
+task: translation
+
+batch_size: 4
+
+max_new_tokens: 256
+
+temperature: 0.0
+
+device: auto
+
+output_dir: outputs
+
+metrics:
+  - bleu
+  - bertscore
+  - latency

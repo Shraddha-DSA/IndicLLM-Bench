@@ -9,12 +9,10 @@ from .unified_dataset import (
 
 from .base_loader import BaseDatasetLoader
 from .flores_loader import FloresLoader
-from .dataset_factory import DatasetFactory
 
 __all__ = [
     "UnifiedSample",
     "UnifiedDataset",
     "BaseDatasetLoader",
     "FloresLoader",
-    "DatasetFactory",
 ]
