@@ -28,7 +28,6 @@ from benchmark.core.config import BenchmarkConfig
 from benchmark.leaderboard import (
     Leaderboard,
     LeaderboardExporter,
-    leaderboard,
 )
 
 
@@ -46,7 +45,6 @@ class ExperimentResult:
 class Experiment:
 
     def __init__(self, config: BenchmarkConfig):
-
         self.config = config
 
     def run(self) -> ExperimentResult:
@@ -56,11 +54,11 @@ class Experiment:
         # -----------------------
 
         dataset_cls = Registry.get_dataset(
-        self.config.dataset.name
+            self.config.dataset.name
         )
 
         dataset_loader = dataset_cls(
-        **self.config.dataset.params
+            **self.config.dataset.params
         )
 
         dataset = dataset_loader.run()
@@ -82,8 +80,8 @@ class Experiment:
         # -----------------------
 
         model_cls = Registry.get_model(
-    self.config.model.runner
-)
+            self.config.model.runner
+        )
 
         model = model_cls(
             model_name=self.config.model.model_id,
@@ -129,19 +127,11 @@ class Experiment:
         self,
         result: ExperimentResult,
     ):
-        leaderboard = Leaderboard()
 
-        leaderboard.add(
-            model=self.config.model.model_id,
-            dataset=self.config.dataset.name,
-            task=self.config.task,
-            metrics=result.metrics,
-        )
+        # -----------------------
+        # Create output directory
+        # -----------------------
 
-        LeaderboardExporter.export_csv(
-            leaderboard,
-            run_dir,
-        )
         timestamp = datetime.now().strftime(
             "%Y%m%d_%H%M%S"
         )
@@ -156,6 +146,10 @@ class Experiment:
             exist_ok=True,
         )
 
+        # -----------------------
+        # Save predictions
+        # -----------------------
+
         with open(
             run_dir / "predictions.json",
             "w",
@@ -169,6 +163,10 @@ class Experiment:
                 ensure_ascii=False,
             )
 
+        # -----------------------
+        # Save metrics
+        # -----------------------
+
         with open(
             run_dir / "metrics.json",
             "w",
@@ -180,6 +178,24 @@ class Experiment:
                 f,
                 indent=4,
             )
+
+        # -----------------------
+        # Generate leaderboard
+        # -----------------------
+
+        leaderboard = Leaderboard()
+
+        leaderboard.add(
+            model=self.config.model.model_id,
+            dataset=self.config.dataset.name,
+            task=self.config.task,
+            metrics=result.metrics,
+        )
+
+        LeaderboardExporter.export_csv(
+            leaderboard,
+            run_dir,
+        )
 
         print(
             f"Results saved to {run_dir}"
