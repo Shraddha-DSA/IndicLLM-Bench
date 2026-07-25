@@ -25,6 +25,11 @@ from datetime import datetime
 
 from benchmark.core import Registry
 from benchmark.core.config import BenchmarkConfig
+from benchmark.leaderboard import (
+    Leaderboard,
+    LeaderboardExporter,
+    leaderboard,
+)
 
 
 @dataclass(slots=True)
@@ -124,7 +129,19 @@ class Experiment:
         self,
         result: ExperimentResult,
     ):
+        leaderboard = Leaderboard()
 
+        leaderboard.add(
+            model=self.config.model.model_id,
+            dataset=self.config.dataset.name,
+            task=self.config.task,
+            metrics=result.metrics,
+        )
+
+        LeaderboardExporter.export_csv(
+            leaderboard,
+            run_dir,
+        )
         timestamp = datetime.now().strftime(
             "%Y%m%d_%H%M%S"
         )
