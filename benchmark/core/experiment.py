@@ -4,18 +4,6 @@ from __future__ import annotations
 Experiment Runner
 
 Executes one benchmark experiment.
-
-Pipeline
---------
-Dataset
-    ↓
-Task
-    ↓
-Model
-    ↓
-Predictions
-    ↓
-Metrics
 """
 
 from dataclasses import dataclass
@@ -24,19 +12,16 @@ import json
 from datetime import datetime
 
 from benchmark.core import Registry
-from benchmark.core.config import BenchmarkConfig
-from benchmark.leaderboard import (
-    Leaderboard,
-    LeaderboardExporter,
+from benchmark.core.config import (
+    BenchmarkConfig,
+    ModelConfig,
+    DatasetConfig,
 )
+from benchmark.reports import ReportGenerator
 
 
 @dataclass(slots=True)
 class ExperimentResult:
-    """
-    Stores experiment outputs.
-    """
-
     predictions: list[str]
     references: list[str]
     metrics: dict
@@ -44,8 +29,15 @@ class ExperimentResult:
 
 class Experiment:
 
-    def __init__(self, config: BenchmarkConfig):
+    def __init__(
+        self,
+        config: BenchmarkConfig,
+        model: ModelConfig,
+        dataset: DatasetConfig,
+    ):
         self.config = config
+        self.model = model
+        self.dataset = dataset
 
     def run(self) -> ExperimentResult:
 
@@ -54,11 +46,11 @@ class Experiment:
         # -----------------------
 
         dataset_cls = Registry.get_dataset(
-            self.config.dataset.name
+            self.dataset.name
         )
 
         dataset_loader = dataset_cls(
-            **self.config.dataset.params
+            **self.dataset.params
         )
 
         dataset = dataset_loader.run()
@@ -80,11 +72,11 @@ class Experiment:
         # -----------------------
 
         model_cls = Registry.get_model(
-            self.config.model.runner
+            self.model.runner
         )
 
         model = model_cls(
-            model_name=self.config.model.model_id,
+            model_name=self.model.model_id,
             max_new_tokens=self.config.generation.max_new_tokens,
             temperature=self.config.generation.temperature,
             top_p=self.config.generation.top_p,
@@ -92,30 +84,24 @@ class Experiment:
             device=self.config.device,
         )
 
-        predictions = model.batch_generate(
-            prompts
+        predictions = model.batch_generate(prompts)
+
+        # -----------------------
+        # Evaluation
+        # -----------------------
+
+        evaluator_cls = Registry.get_evaluator(
+            self.config.task
         )
 
-        # -----------------------
-        # Metrics
-        # -----------------------
+        evaluator = evaluator_cls(
+            metrics=self.config.metrics,
+        )
 
-        metrics = {}
-
-        for metric_name in self.config.metrics:
-
-            metric_cls = Registry.get_metric(
-                metric_name
-            )
-
-            metric = metric_cls()
-
-            result = metric.compute(
-                predictions,
-                references,
-            )
-
-            metrics.update(result)
+        metrics = evaluator.evaluate(
+            predictions,
+            references,
+        )
 
         return ExperimentResult(
             predictions=predictions,
@@ -126,11 +112,7 @@ class Experiment:
     def save(
         self,
         result: ExperimentResult,
-    ):
-
-        # -----------------------
-        # Create output directory
-        # -----------------------
+    ) -> Path:
 
         timestamp = datetime.now().strftime(
             "%Y%m%d_%H%M%S"
@@ -180,23 +162,17 @@ class Experiment:
             )
 
         # -----------------------
-        # Generate leaderboard
+        # Report
         # -----------------------
 
-        leaderboard = Leaderboard()
+        ReportGenerator.generate(
+        config=self.config,
+        model=self.model,
+        dataset=self.dataset,
+        result=result,
+        output_dir=run_dir,
+    )
 
-        leaderboard.add(
-            model=self.config.model.model_id,
-            dataset=self.config.dataset.name,
-            task=self.config.task,
-            metrics=result.metrics,
-        )
+        print(f"Results saved to {run_dir}")
 
-        LeaderboardExporter.export_csv(
-            leaderboard,
-            run_dir,
-        )
-
-        print(
-            f"Results saved to {run_dir}"
-        )
+        return run_dir

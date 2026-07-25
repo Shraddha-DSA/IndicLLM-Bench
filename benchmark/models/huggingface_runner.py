@@ -1,7 +1,3 @@
-# ============================================================
-# File: benchmark/runners/huggingface_runner.py
-# ============================================================
-
 from __future__ import annotations
 
 import time
@@ -10,6 +6,7 @@ import torch
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
+    GenerationConfig,
 )
 
 from .base_runner import BaseRunner
@@ -60,6 +57,8 @@ class HuggingFaceRunner(BaseRunner):
         Load tokenizer and model.
         """
 
+        print(f"Loading model: {self.model_name}")
+
         self.tokenizer = AutoTokenizer.from_pretrained(
             self.model_name,
             trust_remote_code=True,
@@ -68,14 +67,40 @@ class HuggingFaceRunner(BaseRunner):
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
+        device_map = "auto" if self.device == "auto" else None
+
         self.model = AutoModelForCausalLM.from_pretrained(
             self.model_name,
             torch_dtype=self.torch_dtype,
-            device_map=self.device,
+            device_map=device_map,
             trust_remote_code=True,
         )
 
         self.model.eval()
+
+        # Disable gradients
+        for param in self.model.parameters():
+            param.requires_grad = False
+
+        print("Model loaded successfully.\n")
+
+    def _get_generation_config(self) -> GenerationConfig:
+        """
+        Build a clean GenerationConfig.
+        """
+
+        config = GenerationConfig(
+            max_new_tokens=self.max_new_tokens,
+            do_sample=self.do_sample,
+            pad_token_id=self.tokenizer.eos_token_id,
+            eos_token_id=self.tokenizer.eos_token_id,
+        )
+
+        if self.do_sample:
+            config.temperature = self.temperature
+            config.top_p = self.top_p
+
+        return config
 
     @torch.no_grad()
     def generate(
@@ -98,11 +123,7 @@ class HuggingFaceRunner(BaseRunner):
 
         output = self.model.generate(
             **inputs,
-            max_new_tokens=self.max_new_tokens,
-            temperature=self.temperature,
-            top_p=self.top_p,
-            do_sample=self.do_sample,
-            pad_token_id=self.tokenizer.eos_token_id,
+            generation_config=self._get_generation_config(),
         )
 
         generated_tokens = output[0][inputs["input_ids"].shape[1]:]
@@ -137,20 +158,16 @@ class HuggingFaceRunner(BaseRunner):
 
         outputs = self.model.generate(
             **inputs,
-            max_new_tokens=self.max_new_tokens,
-            temperature=self.temperature,
-            top_p=self.top_p,
-            do_sample=self.do_sample,
-            pad_token_id=self.tokenizer.eos_token_id,
+            generation_config=self._get_generation_config(),
         )
 
         responses = []
 
+        input_lengths = inputs["attention_mask"].sum(dim=1)
+
         for i, output in enumerate(outputs):
 
-            generated = output[
-                inputs["input_ids"][i].shape[0]:
-            ]
+            generated = output[input_lengths[i]:]
 
             text = self.tokenizer.decode(
                 generated,
@@ -175,8 +192,6 @@ class HuggingFaceRunner(BaseRunner):
 
         response = self.generate(prompt)
 
-        end = time.perf_counter()
-
-        latency = end - start
+        latency = time.perf_counter() - start
 
         return response, latency

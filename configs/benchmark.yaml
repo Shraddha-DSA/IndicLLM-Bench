@@ -1,16 +1,17 @@
-model:
-  runner: qwen
-  model_id: Qwen/Qwen2.5-0.5B-Instruct
+models:
+  - runner: qwen
+    model_id: Qwen/Qwen2.5-0.5B-Instruct
 
-dataset:
-  name: local_translation
-  params:
-    path: data/sample_translation.json
+datasets:
+  - name: local_translation
+    params:
+      path: data/sample_translation.json
 
 task: translation
 
 metrics:
   - bleu
+  - rouge
 
 generation:
   max_new_tokens: 128
@@ -19,5 +20,4 @@ generation:
   do_sample: false
 
 output_dir: outputs
-
 device: auto

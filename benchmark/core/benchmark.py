@@ -1,17 +1,18 @@
 from __future__ import annotations
 
-from pathlib import Path
-import json
-
 from benchmark.core.config import BenchmarkConfig
-from benchmark.core.registry import Registry
+from benchmark.core.experiment import Experiment
+from benchmark.leaderboard import (
+    Leaderboard,
+    LeaderboardExporter,
+)
 
 
 class Benchmark:
 
     def __init__(self, config: BenchmarkConfig):
-
         self.config = config
+        self.leaderboard = Leaderboard()
 
     def run(self):
 
@@ -19,97 +20,37 @@ class Benchmark:
         print("IndicLLM-Bench")
         print("=" * 60)
 
-        # -----------------------
-        # Dataset
-        # -----------------------
+        # Run every model on every dataset
+        for model in self.config.models:
 
-        dataset_cls = Registry.get_dataset(
-            self.config.dataset
+            for dataset in self.config.datasets:
+
+                print(f"\nModel   : {model.model_id}")
+                print(f"Dataset : {dataset.name}")
+
+                # Run one experiment
+                experiment = Experiment(
+                    config=self.config,
+                    model=model,
+                    dataset=dataset,
+                )
+
+                result = experiment.run()
+
+                experiment.save(result)
+
+                # Add to global leaderboard
+                self.leaderboard.add(
+                    model=model.model_id,
+                    dataset=dataset.name,
+                    task=self.config.task,
+                    metrics=result.metrics,
+                )
+
+        # Export combined leaderboard
+        LeaderboardExporter.export_csv(
+            self.leaderboard,
+            self.config.output_dir,
         )
 
-        dataset_loader = dataset_cls()
-
-        dataset = dataset_loader.run()
-
-        print(f"Dataset : {len(dataset)} samples")
-
-        # -----------------------
-        # Task
-        # -----------------------
-
-        task_cls = Registry.get_task(
-            self.config.task
-        )
-
-        task = task_cls()
-
-        prompts, references = task.prepare(dataset)
-
-        print(f"Prepared {len(prompts)} prompts")
-
-        # -----------------------
-        # Model
-        # -----------------------
-
-        model_cls = Registry.get_model(
-            self.config.model
-        )
-
-        model = model_cls()
-
-        predictions = []
-
-        for prompt in prompts:
-
-            output = model.generate(prompt)
-
-            predictions.append(output)
-
-        # -----------------------
-        # Results
-        # -----------------------
-
-        results = []
-
-        for prediction, reference in zip(
-            predictions,
-            references,
-        ):
-
-            results.append(
-                {
-                    "prediction": prediction,
-                    "reference": reference,
-                }
-            )
-
-        Path(
-            self.config.output_dir
-        ).mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
-        output_file = (
-            Path(self.config.output_dir)
-            / "predictions.json"
-        )
-
-        with open(
-            output_file,
-            "w",
-            encoding="utf-8",
-        ) as f:
-
-            json.dump(
-                results,
-                f,
-                ensure_ascii=False,
-                indent=4,
-            )
-
-        print(
-            f"Saved predictions to {output_file}"
-        )
-
-        return results
+        print("\nBenchmark completed successfully.")

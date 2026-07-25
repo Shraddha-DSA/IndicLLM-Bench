@@ -2,13 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-import yaml
-from dataclasses import dataclass, field
 
-@dataclass(slots=True)
-class DatasetConfig:
-    name: str
-    params: dict = field(default_factory=dict)
+import yaml
+
 
 @dataclass(slots=True)
 class ModelConfig:
@@ -32,8 +28,8 @@ class GenerationConfig:
 
 @dataclass(slots=True)
 class BenchmarkConfig:
-    model: ModelConfig
-    dataset: DatasetConfig
+    models: list[ModelConfig]
+    datasets: list[DatasetConfig]
     task: str
     metrics: list[str]
     generation: GenerationConfig
@@ -50,8 +46,14 @@ class ConfigLoader:
             cfg = yaml.safe_load(f)
 
         return BenchmarkConfig(
-            model=ModelConfig(**cfg["model"]),
-            dataset=DatasetConfig(**cfg["dataset"]),
+            models=[
+                ModelConfig(**model)
+                for model in cfg["models"]
+            ],
+            datasets=[
+                DatasetConfig(**dataset)
+                for dataset in cfg["datasets"]
+            ],
             task=cfg["task"],
             metrics=cfg["metrics"],
             generation=GenerationConfig(**cfg["generation"]),
