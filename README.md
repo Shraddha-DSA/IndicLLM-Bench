@@ -102,7 +102,7 @@ IndicLLM-Bench/
 
 ---
 
-# Installation
+## Installation
 
 Clone the repository
 
@@ -140,7 +140,7 @@ pip install -r requirements.txt
 
 ---
 
-# Configuration
+## Configuration
 
 Edit
 
@@ -178,7 +178,7 @@ device: auto
 
 ---
 
-# Running the Benchmark
+## Running the Benchmark
 
 ```bash
 python -m benchmark.cli --config configs/benchmark.yaml
@@ -186,7 +186,7 @@ python -m benchmark.cli --config configs/benchmark.yaml
 
 ---
 
-# Output
+## Output
 
 Each benchmark run generates:
 
@@ -204,7 +204,7 @@ outputs/
 
 ---
 
-# Extending the Framework
+## Extending the Framework
 
 ## Add a New Model
 
@@ -278,7 +278,7 @@ class MyTask(BaseTask):
 
 ---
 
-# Current Metrics
+## Current Metrics
 
 - BLEU
 - ROUGE
@@ -287,7 +287,7 @@ class MyTask(BaseTask):
 
 ---
 
-# Roadmap
+## Roadmap
 
 - [x] Modular Architecture
 - [x] Registry Pattern
@@ -304,7 +304,7 @@ class MyTask(BaseTask):
 
 ---
 
-# 🤝 Contributing
+## 🤝 Contributing
 
 Contributions are welcome!
 
@@ -331,13 +331,13 @@ git push origin feature/my-feature
 
 ---
 
-# 📜 License
+## 📜 License
 
 This project is licensed under the MIT License.
 
 ---
 
-# Author
+## Author
 
 **Shraddha Tiwari**
 
